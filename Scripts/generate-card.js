@@ -4,7 +4,8 @@ const USERNAME = process.env.GITHUB_REPOSITORY_OWNER || 'chillymonk';
 const TOKEN = process.env.GITHUB_TOKEN;
 
 const SVG_NS = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
-const API_BASE = ['https:/', 'https://github.com', 'users', USERNAME].join('/');
+const API_HOST = ['api', 'github', 'com'].join('.');
+const API_BASE = `https://${API_HOST}/users/${USERNAME}`;
 
 const escapeXml = (str) =>
   String(str)
@@ -42,6 +43,7 @@ async function generate() {
     console.error('Failed to fetch GitHub data:', err);
   }
 
+  // Replace 0 or low stats with funny text & ASCII characters
   const formatStat = (count, type) => {
     if (count === 0) {
       const zeroJokes = {
