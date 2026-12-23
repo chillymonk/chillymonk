@@ -20,7 +20,7 @@ jobs:
       - name: Generate identity.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/generate-card.js
+        run: node Scripts/generate-card.js
 
       - name: Commit and push updated SVG
         run: |
