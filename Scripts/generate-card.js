@@ -3,6 +3,13 @@ const fs = require('fs');
 const USERNAME = process.env.GITHUB_REPOSITORY_OWNER || 'chillymonk';
 const TOKEN = process.env.GITHUB_TOKEN;
 
+// Safely escapes &, <, > so SVG never throws "Invalid image source"
+const escapeXml = (str) =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
 async function generate() {
   let user = { public_repos: 0, followers: 0, name: 'Chilly Monk' };
   let totalStars = 0;
@@ -42,7 +49,7 @@ async function generate() {
         contribs: '(－_－) zzZ  Taking a nap',
         followers: '¯\\_(ツ)_/¯  Solo monk'
       };
-      return zeroJokes[type];
+      return escapeXml(zeroJokes[type]);
     }
     if (count <= 3) {
       const lowJokes = {
@@ -51,16 +58,16 @@ async function generate() {
         contribs: `${count} (It depends...)`,
         followers: `${count} (Inner circle)`
       };
-      return lowJokes[type];
+      return escapeXml(lowJokes[type]);
     }
-    return count.toLocaleString();
+    return escapeXml(count.toLocaleString());
   };
 
   const tagline = recentEvents === 0
-    ? '&gt; Will there be code today? It depends.'
-    : `&gt; Detected ${recentEvents} recent moves. Still chilling.`;
+    ? escapeXml('> Will there be code today? It depends.')
+    : escapeXml(`> Detected ${recentEvents} recent moves. Still chilling.`);
 
-  const displayName = user.name || USERNAME;
+  const displayName = escapeXml(user.name || USERNAME);
 
   const svg = `<svg xmlns="http://w3.org" width="1000" height="570" viewBox="0 0 1000 570" role="img">
   <title>${displayName} — Living Identity</title>
@@ -102,7 +109,7 @@ async function generate() {
   <!-- Header -->
   <g font-family="monospace" fill="#8a9bb9">
     <text x="48" y="48" font-size="11" letter-spacing="3">LIVING IDENTITY // LIVE TELEMETRY</text>
-    <text x="952" y="48" text-anchor="end" font-size="11" fill="#68ddff">@${USERNAME}</text>
+    <text x="952" y="48" text-anchor="end" font-size="11" fill="#68ddff">@${escapeXml(USERNAME)}</text>
   </g>
 
   <!-- Left Content -->
@@ -156,7 +163,7 @@ async function generate() {
 </svg>`;
 
   fs.writeFileSync('identity.svg', svg);
-  console.log('Successfully generated identity.svg');
+  console.log('Successfully generated valid identity.svg');
 }
 
 generate();
