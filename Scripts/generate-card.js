@@ -43,10 +43,10 @@ async function generate() {
     console.error('Failed to fetch GitHub data:', err);
   }
 
-  // Extract your exact colored ASCII portrait from base-portrait.svg
+  // Extract your exact colored ASCII portrait from hero.svg
   let portraitMarkup = '';
-  if (fs.existsSync('base-portrait.svg')) {
-    const rawSvg = fs.readFileSync('base-portrait.svg', 'utf8');
+  if (fs.existsSync('hero.svg')) {
+    const rawSvg = fs.readFileSync('hero.svg', 'utf8');
     const match = rawSvg.match(/<g class="portrait"[\s\S]*?<\/g>/);
     if (match) {
       portraitMarkup = match[0];
