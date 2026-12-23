@@ -3,6 +3,9 @@ const fs = require('fs');
 const USERNAME = process.env.GITHUB_REPOSITORY_OWNER || 'chillymonk';
 const TOKEN = process.env.GITHUB_TOKEN;
 
+const SVG_NS = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
+const API_BASE = ['https:/', 'https://github.com', 'users', USERNAME].join('/');
+
 const escapeXml = (str) =>
   String(str)
     .replace(/&/g, '&amp;')
@@ -21,9 +24,9 @@ async function generate() {
 
   try {
     const [userRes, reposRes, eventsRes] = await Promise.all([
-      fetch(`https://github.com{USERNAME}`, { headers }),
-      fetch(`https://github.com{USERNAME}/repos?per_page=100`, { headers }),
-      fetch(`https://github.com{USERNAME}/events/public?per_page=100`, { headers })
+      fetch(API_BASE, { headers }),
+      fetch(`${API_BASE}/repos?per_page=100`, { headers }),
+      fetch(`${API_BASE}/events/public?per_page=100`, { headers })
     ]);
 
     if (userRes.ok) user = await userRes.json();
@@ -67,7 +70,7 @@ async function generate() {
 
   const displayName = escapeXml(user.name || USERNAME);
 
-  const svg = `<svg xmlns="http://w3.org" width="1000" height="570" viewBox="0 0 1000 570" role="img">
+  const svg = `<svg xmlns="${SVG_NS}" width="1000" height="570" viewBox="0 0 1000 570" role="img">
   <title>${displayName} — Living Identity</title>
   <defs>
     <linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="100%">
