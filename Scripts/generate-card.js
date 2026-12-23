@@ -43,21 +43,40 @@ async function generate() {
     console.error('Failed to fetch GitHub data:', err);
   }
 
-  // Replace 0 or low stats with funny text & ASCII characters
+  // Extract your exact colored ASCII portrait from base-portrait.svg
+  let portraitMarkup = '';
+  if (fs.existsSync('base-portrait.svg')) {
+    const rawSvg = fs.readFileSync('base-portrait.svg', 'utf8');
+    const match = rawSvg.match(/<g class="portrait"[\s\S]*?<\/g>/);
+    if (match) {
+      portraitMarkup = match[0];
+    }
+  }
+
+  // Fallback ASCII Monk if base-portrait.svg isn't uploaded yet
+  if (!portraitMarkup) {
+    portraitMarkup = `<g class="portrait" font-family="monospace">
+      <text x="160" y="130" text-anchor="middle" fill="#68ddff" font-size="14">(  o   o  )</text>
+      <text x="160" y="155" text-anchor="middle" fill="#ecf4ff" font-size="14">|    ^    |</text>
+      <text x="160" y="180" text-anchor="middle" fill="#b594ff" font-size="14">\\  ---  /</text>
+    </g>`;
+  }
+
+  // Smart funny fallbacks when stats are 0 or low
   const formatStat = (count, type) => {
     if (count === 0) {
       const zeroJokes = {
-        repos: '(╯°□°)╯︵ ┻━┻  0 (Classified)',
-        stars: '☆ 0 (Too underground)',
-        contribs: '(－_－) zzZ  Taking a nap',
-        followers: '¯\\_(ツ)_/¯  Solo monk'
+        repos: '0 (Classified)',
+        stars: '0 (Underground)',
+        contribs: '0 (Napping)',
+        followers: '0 (Solo monk)'
       };
       return escapeXml(zeroJokes[type]);
     }
     if (count <= 3) {
       const lowJokes = {
-        repos: `${count} (Quality > Quantity)`,
-        stars: `${count} ★ (Mom and me)`,
+        repos: `${count} (Quality > Qty)`,
+        stars: `${count} (Mom & me)`,
         contribs: `${count} (It depends...)`,
         followers: `${count} (Inner circle)`
       };
@@ -67,13 +86,11 @@ async function generate() {
   };
 
   const tagline = recentEvents === 0
-    ? escapeXml('> Will there be code today? It depends.')
-    : escapeXml(`> Detected ${recentEvents} recent moves. Still chilling.`);
-
-  const displayName = escapeXml(user.name || USERNAME);
+    ? escapeXml('Will there be code today? It depends.')
+    : escapeXml(`Detected ${recentEvents} recent moves. Still chilling.`);
 
   const svg = `<svg xmlns="${SVG_NS}" width="1000" height="570" viewBox="0 0 1000 570" role="img">
-  <title>${displayName} — Living Identity</title>
+  <title>Chilly Monk — Living Identity</title>
   <defs>
     <linearGradient id="edge" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop stop-color="#68ddff"/>
@@ -82,6 +99,9 @@ async function generate() {
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0V32" fill="none" stroke="#8a9bb9" stroke-opacity=".08"/>
     </pattern>
+    <pattern id="asciiFill" width="5" height="7" patternUnits="userSpaceOnUse">
+      <text y="6" font-family="monospace" font-size="7" fill="#ecf4ff">#</text>
+    </pattern>
     <radialGradient id="halo">
       <stop stop-color="#68ddff" stop-opacity=".16"/>
       <stop offset="1" stop-color="#68ddff" stop-opacity="0"/>
@@ -89,78 +109,77 @@ async function generate() {
   </defs>
 
   <style>
-    @keyframes arrive { 0%, 5% { opacity: 0; transform: translateY(18px); } 24%, 92% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+    @keyframes arrive { 0%, 5% { opacity: 0; transform: translateY(18px); } 24%, 92% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(0); } }
     @keyframes name { 0%, 18% { opacity: 0; transform: translateX(-15px); } 34%, 92% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; } }
     @keyframes scan { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: .8; } 30% { transform: translateY(330px); opacity: 0; } 100% { transform: translateY(330px); opacity: 0; } }
     @keyframes orbit { to { transform: rotate(360deg); } }
     @keyframes breathe { 50% { opacity: .35; } }
-    @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 
     .portrait { animation: arrive 16s ease-in-out infinite; }
     .name { animation: name 16s ease-in-out infinite; }
     .scan { animation: scan 16s linear infinite; }
-    .orbit { transform-origin: 790px 285px; animation: orbit 48s linear infinite; }
+    .orbit { transform-origin: 790px 250px; animation: orbit 48s linear infinite; }
     .pulse { animation: breathe 5s ease-in-out infinite; }
-    .cursor { animation: blink 1.2s infinite; }
   </style>
 
+  <!-- Background -->
   <rect width="1000" height="570" rx="24" fill="#080c18"/>
   <rect x="1" y="1" width="998" height="568" rx="23" fill="url(#grid)" stroke="#68ddff" stroke-opacity=".3"/>
-  <ellipse cx="790" cy="285" rx="260" ry="245" fill="url(#halo)"/>
+  <ellipse cx="790" cy="245" rx="260" ry="245" fill="url(#halo)"/>
 
+  <!-- Top Header (No GitSkins Promotion) -->
   <g font-family="monospace" fill="#8a9bb9">
-    <text x="48" y="48" font-size="11" letter-spacing="3">LIVING IDENTITY // LIVE TELEMETRY</text>
-    <text x="952" y="48" text-anchor="end" font-size="11" fill="#68ddff">@${escapeXml(USERNAME)}</text>
+    <text x="48" y="44" font-size="11" letter-spacing="3">LIVING IDENTITY</text>
+    <text x="952" y="44" text-anchor="end" font-size="11">@${escapeXml(USERNAME)}</text>
   </g>
 
+  <!-- Left Side: Greeting, ASCII Outlined Name, Funny Tagline -->
   <g class="name" font-family="monospace">
-    <rect x="48" y="115" width="175" height="26" rx="13" fill="#68ddff" fill-opacity="0.1" stroke="#68ddff" stroke-opacity="0.3"/>
-    <circle cx="66" cy="128" r="4" fill="#68ddff" class="pulse"/>
-    <text x="80" y="132" font-size="11" fill="#68ddff" letter-spacing="1.5">REALTIME: SYNCED</text>
+    <text x="48" y="118" font-size="12" fill="#68ddff" letter-spacing="3">HELLO, WORLD. I'M</text>
 
-    <text x="48" y="200" font-size="54" font-weight="bold" fill="#ecf4ff" letter-spacing="-1">${displayName}</text>
-    <rect x="48" y="224" width="120" height="3" rx="1.5" fill="url(#edge)"/>
+    <text x="48" y="198" font-size="76" font-weight="900" fill="url(#asciiFill)" stroke="#ecf4ff" stroke-width="1.2" letter-spacing="2">Chilly</text>
+    <text x="48" y="276" font-size="76" font-weight="900" fill="url(#asciiFill)" stroke="#ecf4ff" stroke-width="1.2" letter-spacing="2">Monk</text>
 
-    <text x="48" y="272" font-size="17" fill="#b594ff">
-      ${tagline}<tspan class="cursor" fill="#68ddff">_</tspan>
-    </text>
-
-    <g transform="translate(48, 345)" font-size="11" fill="#8a9bb9">
-      <text x="0" y="0" letter-spacing="2">REPOSITORIES</text>
-      <text x="0" y="24" fill="#ecf4ff" font-size="15">${formatStat(user.public_repos, 'repos')}</text>
-
-      <text x="290" y="0" letter-spacing="2">STARS EARNED</text>
-      <text x="290" y="24" fill="#ecf4ff" font-size="15">${formatStat(totalStars, 'stars')}</text>
-
-      <text x="0" y="75" letter-spacing="2">RECENT ACTIVITY</text>
-      <text x="0" y="99" fill="#ecf4ff" font-size="15">${formatStat(recentEvents, 'contribs')}</text>
-
-      <text x="290" y="75" letter-spacing="2">FOLLOWERS</text>
-      <text x="290" y="99" fill="#ecf4ff" font-size="15">${formatStat(user.followers, 'followers')}</text>
-    </g>
+    <text x="48" y="336" font-size="17" font-weight="bold" fill="#ecf4ff">${tagline}</text>
+    <text x="48" y="362" font-size="13" fill="#8a9bb9">// Currently meditating on whether to push to main</text>
   </g>
 
+  <!-- Right Side: Orbital Rings & Your Original Colored ASCII Portrait -->
   <g class="orbit" fill="none" stroke="url(#edge)" stroke-opacity=".5">
-    <circle cx="790" cy="285" r="181" stroke-dasharray="90 28 2 28"/>
-    <circle cx="790" cy="285" r="195" stroke-opacity=".15"/>
+    <circle cx="790" cy="250" r="181" stroke-dasharray="90 28 2 28"/>
+    <circle cx="790" cy="250" r="190" stroke-opacity=".15"/>
   </g>
 
-  <g transform="translate(640, 135)">
-    <g class="portrait" font-family="monospace">
-      <circle cx="150" cy="150" r="130" fill="#0d1326" stroke="#68ddff" stroke-opacity="0.2" stroke-dasharray="4 4"/>
-      <text x="150" y="95" text-anchor="middle" fill="#68ddff" font-size="12" letter-spacing="2">. - ~ * ~ - .</text>
-      <text x="150" y="120" text-anchor="middle" fill="#b594ff" font-size="14">(  o   o  )</text>
-      <text x="150" y="142" text-anchor="middle" fill="#ecf4ff" font-size="14">|    ^    |</text>
-      <text x="150" y="164" text-anchor="middle" fill="#b594ff" font-size="14">\\  ---  /</text>
-      <text x="150" y="190" text-anchor="middle" fill="#68ddff" font-size="13">/[  ZEN  ]\\</text>
-      <text x="150" y="215" text-anchor="middle" fill="#8a9bb9" font-size="11">[ LIVE MODE ]</text>
-    </g>
-    <rect class="scan" x="20" y="0" width="260" height="2" fill="url(#edge)"/>
+  <g transform="translate(630 98)">
+    ${portraitMarkup}
+    <rect class="scan" x="20" y="0" width="280" height="2" fill="url(#edge)"/>
+  </g>
+
+  <!-- Bottom Divider Line -->
+  <line x1="48" y1="445" x2="952" y2="445" stroke="#8a9bb9" stroke-opacity=".15"/>
+
+  <!-- Bottom 4-Column Live Stats Bar -->
+  <g transform="translate(48, 480)" font-family="monospace">
+    <circle cx="4" cy="-4" r="2.5" fill="#68ddff" class="pulse"/>
+    <text x="16" y="0" font-size="10" fill="#8a9bb9" letter-spacing="2">REPOSITORIES</text>
+    <text x="0" y="28" font-size="18" font-weight="bold" fill="#ecf4ff">${formatStat(user.public_repos, 'repos')}</text>
+
+    <circle cx="244" cy="-4" r="2.5" fill="#b594ff" class="pulse"/>
+    <text x="256" y="0" font-size="10" fill="#8a9bb9" letter-spacing="2">STARS</text>
+    <text x="240" y="28" font-size="18" font-weight="bold" fill="#ecf4ff">${formatStat(totalStars, 'stars')}</text>
+
+    <circle cx="484" cy="-4" r="2.5" fill="#68ddff" class="pulse"/>
+    <text x="496" y="0" font-size="10" fill="#8a9bb9" letter-spacing="2">CONTRIBUTIONS</text>
+    <text x="480" y="28" font-size="18" font-weight="bold" fill="#ecf4ff">${formatStat(recentEvents, 'contribs')}</text>
+
+    <circle cx="724" cy="-4" r="2.5" fill="#b594ff" class="pulse"/>
+    <text x="736" y="0" font-size="10" fill="#8a9bb9" letter-spacing="2">FOLLOWERS</text>
+    <text x="720" y="28" font-size="18" font-weight="bold" fill="#ecf4ff">${formatStat(user.followers, 'followers')}</text>
   </g>
 </svg>`;
 
   fs.writeFileSync('identity.svg', svg);
-  console.log('Successfully generated valid identity.svg');
+  console.log('Successfully generated identity.svg with original portrait');
 }
 
 generate();
