@@ -3,7 +3,6 @@ const fs = require('fs');
 const USERNAME = process.env.GITHUB_REPOSITORY_OWNER || 'chillymonk';
 const TOKEN = process.env.GITHUB_TOKEN;
 
-// Safely escapes &, <, > so SVG never throws "Invalid image source"
 const escapeXml = (str) =>
   String(str)
     .replace(/&/g, '&amp;')
@@ -40,7 +39,6 @@ async function generate() {
     console.error('Failed to fetch GitHub data:', err);
   }
 
-  // Replace 0 or low stats with funny text & ASCII characters
   const formatStat = (count, type) => {
     if (count === 0) {
       const zeroJokes = {
@@ -54,7 +52,7 @@ async function generate() {
     if (count <= 3) {
       const lowJokes = {
         repos: `${count} (Quality > Quantity)`,
-        stars: `${count} ★ (Mom & me)`,
+        stars: `${count} ★ (Mom and me)`,
         contribs: `${count} (It depends...)`,
         followers: `${count} (Inner circle)`
       };
@@ -101,18 +99,15 @@ async function generate() {
     .cursor { animation: blink 1.2s infinite; }
   </style>
 
-  <!-- Card Background -->
   <rect width="1000" height="570" rx="24" fill="#080c18"/>
   <rect x="1" y="1" width="998" height="568" rx="23" fill="url(#grid)" stroke="#68ddff" stroke-opacity=".3"/>
   <ellipse cx="790" cy="285" rx="260" ry="245" fill="url(#halo)"/>
 
-  <!-- Header -->
   <g font-family="monospace" fill="#8a9bb9">
     <text x="48" y="48" font-size="11" letter-spacing="3">LIVING IDENTITY // LIVE TELEMETRY</text>
     <text x="952" y="48" text-anchor="end" font-size="11" fill="#68ddff">@${escapeXml(USERNAME)}</text>
   </g>
 
-  <!-- Left Content -->
   <g class="name" font-family="monospace">
     <rect x="48" y="115" width="175" height="26" rx="13" fill="#68ddff" fill-opacity="0.1" stroke="#68ddff" stroke-opacity="0.3"/>
     <circle cx="66" cy="128" r="4" fill="#68ddff" class="pulse"/>
@@ -121,12 +116,10 @@ async function generate() {
     <text x="48" y="200" font-size="54" font-weight="bold" fill="#ecf4ff" letter-spacing="-1">${displayName}</text>
     <rect x="48" y="224" width="120" height="3" rx="1.5" fill="url(#edge)"/>
 
-    <!-- Dynamic Funny Line -->
     <text x="48" y="272" font-size="17" fill="#b594ff">
       ${tagline}<tspan class="cursor" fill="#68ddff">_</tspan>
     </text>
 
-    <!-- Real-Time Stats Grid -->
     <g transform="translate(48, 345)" font-size="11" fill="#8a9bb9">
       <text x="0" y="0" letter-spacing="2">REPOSITORIES</text>
       <text x="0" y="24" fill="#ecf4ff" font-size="15">${formatStat(user.public_repos, 'repos')}</text>
@@ -142,7 +135,6 @@ async function generate() {
     </g>
   </g>
 
-  <!-- Right Orbital & ASCII Portrait Area -->
   <g class="orbit" fill="none" stroke="url(#edge)" stroke-opacity=".5">
     <circle cx="790" cy="285" r="181" stroke-dasharray="90 28 2 28"/>
     <circle cx="790" cy="285" r="195" stroke-opacity=".15"/>
