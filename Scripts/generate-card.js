@@ -6,6 +6,7 @@ const TOKEN = process.env.GITHUB_TOKEN;
 const SVG_NS = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
 const API_HOST = ['api', 'github', 'com'].join('.');
 const API_BASE = `https://${API_HOST}/users/${USERNAME}`;
+const GRAPHQL_URL = `https://${API_HOST}/graphql`;
 
 const escapeXml = (str) =>
   String(str)
@@ -13,10 +14,52 @@ const escapeXml = (str) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+async function fetchContributions(username, token) {
+  if (!token) {
+    console.warn('No GITHUB_TOKEN found; skipping GraphQL contributionCalendar query.');
+    return null;
+  }
+
+  const query = `
+    query($login: String!) {
+      user(login: $login) {
+        contributionsCollection {
+          contributionCalendar {
+            totalContributions
+          }
+        }
+      }
+    }
+  `;
+
+  const res = await fetch(GRAPHQL_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      'User-Agent': 'ChillyMonk-Living-Identity'
+    },
+    body: JSON.stringify({ query, variables: { login: username } })
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`GraphQL HTTP ${res.status}: ${body.slice(0, 200)}`);
+  }
+
+  const json = await res.json();
+  if (json.errors?.length) {
+    throw new Error(json.errors.map((e) => e.message).join('; '));
+  }
+
+  return json.data?.user?.contributionsCollection?.contributionCalendar?.totalContributions ?? 0;
+}
+
 async function generate() {
   let user = { public_repos: 0, followers: 0, name: 'Chilly Monk' };
   let totalStars = 0;
   let recentEvents = 0;
+  let contributions = 0;
 
   const headers = {
     'User-Agent': 'ChillyMonk-Living-Identity',
@@ -30,17 +73,35 @@ async function generate() {
       fetch(`${API_BASE}/events/public?per_page=100`, { headers })
     ]);
 
-    if (userRes.ok) user = await userRes.json();
+    if (userRes.ok) {
+      user = await userRes.json();
+    } else {
+      console.error(`REST user fetch failed: ${userRes.status}`);
+    }
+
     if (reposRes.ok) {
       const repos = await reposRes.json();
       totalStars = repos.reduce((acc, repo) => acc + (repo.stargazers_count || 0), 0);
+    } else {
+      console.error(`REST repos fetch failed: ${reposRes.status}`);
     }
+
     if (eventsRes.ok) {
       const events = await eventsRes.json();
       recentEvents = events.length;
+    } else {
+      console.error(`REST events fetch failed: ${eventsRes.status}`);
     }
   } catch (err) {
-    console.error('Failed to fetch GitHub data:', err);
+    console.error('Failed to fetch GitHub REST data:', err);
+  }
+
+  try {
+    const gqlTotal = await fetchContributions(USERNAME, TOKEN);
+    contributions = typeof gqlTotal === 'number' ? gqlTotal : recentEvents;
+  } catch (err) {
+    console.error('GraphQL contributions failed, using events fallback:', err);
+    contributions = recentEvents;
   }
 
   // Extract your exact colored ASCII portrait from hero.svg
@@ -53,7 +114,7 @@ async function generate() {
     }
   }
 
-  // Fallback ASCII Monk if base-portrait.svg isn't uploaded yet
+  // Fallback ASCII Monk if hero.svg isn't uploaded yet
   if (!portraitMarkup) {
     portraitMarkup = `<g class="portrait" font-family="monospace">
       <text x="160" y="130" text-anchor="middle" fill="#68ddff" font-size="14">(  o   o  )</text>
@@ -85,9 +146,10 @@ async function generate() {
     return escapeXml(count.toLocaleString());
   };
 
-  const tagline = recentEvents === 0
-    ? escapeXml('Will there be code today? It depends.')
-    : escapeXml(`Detected ${recentEvents} recent moves. Still chilling.`);
+  const tagline =
+    contributions === 0
+      ? escapeXml('Will there be code today? It depends.')
+      : escapeXml(`Logged ${contributions.toLocaleString()} contributions. Still chilling.`);
 
   const svg = `<svg xmlns="${SVG_NS}" width="1000" height="570" viewBox="0 0 1000 570" role="img">
   <title>Chilly Monk — Living Identity</title>
@@ -170,7 +232,7 @@ async function generate() {
 
     <circle cx="484" cy="-4" r="2.5" fill="#68ddff" class="pulse"/>
     <text x="496" y="0" font-size="10" fill="#8a9bb9" letter-spacing="2">CONTRIBUTIONS</text>
-    <text x="480" y="28" font-size="18" font-weight="bold" fill="#ecf4ff">${formatStat(recentEvents, 'contribs')}</text>
+    <text x="480" y="28" font-size="18" font-weight="bold" fill="#ecf4ff">${formatStat(contributions, 'contribs')}</text>
 
     <circle cx="724" cy="-4" r="2.5" fill="#b594ff" class="pulse"/>
     <text x="736" y="0" font-size="10" fill="#8a9bb9" letter-spacing="2">FOLLOWERS</text>
@@ -179,7 +241,7 @@ async function generate() {
 </svg>`;
 
   fs.writeFileSync('identity.svg', svg);
-  console.log('Successfully generated identity.svg with original portrait');
+  console.log(`Successfully generated identity.svg (contributions: ${contributions})`);
 }
 
 generate();
